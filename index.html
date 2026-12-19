@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arisan Urusaja</title>
+<meta name="claude:search" content="Aplikasi pengelola arisan untuk grup keluarga, teman, atau RT. Catat anggota dan iuran, tandai siapa yang sudah bayar, kocok pemenang tiap putaran dari anggota yang belum menang, lihat riwayat, dan kirim pengingat atau pengumuman lewat WhatsApp. Tampilan pink magenta, ringan di HP. Mirip buku catatan arisan digital.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#fdf0f4; --surface:#fff; --ink:#34101f; --muted:#85586a; --line:#f1d6e0;
+  --pri:#b8225a; --pri-ink:#fff; --soft:#fbdbe7; --ok:#14804a; --bad:#b3261e;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1e0d15; --surface:#2d1520; --ink:#fbeaf1; --muted:#d0a3b7; --line:#4a2636;
+    --pri:#f07aa6; --pri-ink:#2e0a18; --soft:#44202f; --ok:#4fd592; --bad:#ffb4a9;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1e0d15; --surface:#2d1520; --ink:#fbeaf1; --muted:#d0a3b7; --line:#4a2636;
+  --pri:#f07aa6; --pri-ink:#2e0a18; --soft:#44202f; --ok:#4fd592; --bad:#ffb4a9;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.45 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font-family:inherit}
+.wrap{max-width:600px;margin:0 auto;padding:0 16px 120px}
+header{padding:22px 0 12px}
+header small{color:var(--muted);display:block}
+h1{font-size:24px;font-weight:800;margin:0;letter-spacing:-.02em}
+.pot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;background:var(--pri);color:var(--pri-ink);border-radius:18px;padding:16px 18px;margin-top:12px}
+.pot small{opacity:.85;display:block}
+.pot b{font-size:26px;font-weight:800;line-height:1.1}
+.pot .r{text-align:right}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:4px;border-radius:14px;margin-top:14px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;font-size:14px;padding:10px;border-radius:10px;cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(60,10,35,.15)}
+.tabs button:focus-visible,.go:focus-visible,.mini:focus-visible,.tg:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.v{display:none;padding-top:14px}.v.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.prog{height:10px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--pri);border-radius:999px;transition:width .3s}
+.win{background:var(--soft);border-color:var(--pri)}
+.win b{font-size:20px;font-weight:800}
+.m{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+.m>div:first-child{flex:1;min-width:0}
+.m b{display:block;font-weight:700}
+.m small{color:var(--muted)}
+.tg{border:2px solid var(--line);background:transparent;color:var(--muted);font-weight:700;border-radius:999px;padding:7px 14px;cursor:pointer;min-width:76px}
+.tg[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.tg[disabled]{opacity:.5;cursor:default}
+.mini{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;font-weight:700;font-size:13px;padding:7px 12px;cursor:pointer}
+.go{border:0;border-radius:14px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:16px;padding:15px;cursor:pointer;width:100%}
+.go[disabled]{opacity:.4;cursor:not-allowed}
+.in{width:100%;font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.in:focus{outline:none;border-color:var(--pri)}
+label.f{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin:8px 0}
+.hint{color:var(--muted);font-size:13px;margin:8px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:6}
+.bar.off{display:none}.bar-in{max-width:600px;margin:0 auto}
+.sheet{position:fixed;inset:0;background:rgba(30,8,18,.55);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.box{background:var(--surface);width:100%;max-width:600px;margin:0 auto;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));max-height:92%;overflow:auto}
+.box h2{margin:0 0 8px;font-size:20px;font-weight:800}
+.spin{font-size:clamp(28px,9vw,40px);font-weight:800;text-align:center;padding:26px 8px;background:var(--soft);border-radius:16px;margin:12px 0;word-break:break-word}
+.row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}
+.rowh{display:flex;gap:12px;align-items:flex-start}
+.rowh .no{flex:none;width:36px;height:36px;border-radius:50%;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;font-weight:800}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <small id="rl"></small>
+    <h1 id="nm"></h1>
+    <div class="pot"><div><small>Hadiah putaran ini</small><b id="potv">Rp0</b></div><div class="r"><small id="potn"></small></div></div>
+  </header>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-v="round" aria-selected="true">Putaran</button>
+    <button role="tab" data-v="mem" aria-selected="false">Anggota</button>
+    <button role="tab" data-v="hist" aria-selected="false">Riwayat</button>
+  </div>
+
+  <section class="v on" id="v_round">
+    <div id="winBox"></div>
+    <div id="roundList"></div>
+    <button class="mini" id="remind" type="button" style="width:100%;margin-top:4px">Ingatkan yang belum bayar lewat WhatsApp</button>
+  </section>
+
+  <section class="v" id="v_mem">
+    <div class="card">
+      <div class="two">
+        <input class="in" id="mn" placeholder="Nama anggota" aria-label="Nama anggota">
+        <input class="in" id="mp" inputmode="tel" placeholder="No. WA (opsional)" aria-label="Nomor WhatsApp">
+      </div>
+      <p class="err" id="merr" role="alert"></p>
+      <button class="go" id="madd" type="button">Tambah anggota</button>
+    </div>
+    <div id="memList"></div>
+    <div class="card">
+      <b>Pengaturan arisan</b>
+      <label class="f" for="sn">Nama arisan</label><input class="in" id="sn">
+      <label class="f" for="sf">Iuran per orang tiap putaran (Rp)</label><input class="in" id="sf" inputmode="numeric">
+      <p class="err" id="serr" role="alert"></p>
+      <button class="mini" id="ssave" type="button">Simpan pengaturan</button>
+      <div class="row2">
+        <button class="mini" id="cycle" type="button">Mulai siklus baru</button>
+        <button class="mini" id="wipe" type="button">Hapus semua data</button>
+      </div>
+      <p class="hint">Siklus baru mengosongkan status menang dan riwayat, anggota tetap ada. Salin rekap dulu di tab Riwayat.</p>
+    </div>
+  </section>
+
+  <section class="v" id="v_hist">
+    <button class="mini" id="copyRep" type="button" style="width:100%;margin-bottom:12px">Salin rekap arisan</button>
+    <div id="histList"></div>
+  </section>
+</main>
+
+<div class="bar" id="bar"><div class="bar-in"><button class="go" id="main" type="button">Kocok pemenang</button></div></div>
+
+<div class="sheet" id="drawSheet">
+  <div class="box" role="dialog" aria-modal="true" aria-label="Kocok pemenang">
+    <div id="drawIdle">
+      <h2>Kocok pemenang</h2>
+      <p class="hint" id="drawInfo" style="margin:0 0 10px"></p>
+      <p class="err" id="drawWarn"></p>
+      <button class="go" id="spinBtn" type="button">Kocok sekarang</button>
+      <label class="f" for="manual">Atau tentukan manual</label>
+      <div class="two" style="grid-template-columns:1fr auto"><select class="in" id="manual"></select><button class="mini" id="manBtn" type="button">Tetapkan</button></div>
+      <div class="row2"><button class="mini" id="drawCancel" type="button">Batal</button></div>
+    </div>
+    <div id="drawRes" style="display:none">
+      <h2 id="resTitle">Pemenang</h2>
+      <div class="spin" id="spinName" aria-live="polite"></div>
+      <p class="hint" id="resInfo" style="text-align:center;margin:0"></p>
+      <div class="row2"><button class="mini" id="resWa" type="button" style="display:none">Umumkan lewat WhatsApp</button><button class="go" id="resClose" type="button" style="display:none">Selesai</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var rp = function(n){ return "Rp" + Math.round(n).toLocaleString("id-ID"); };
+var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+var iso = function(x){ return x.getDate() + "/" + (x.getMonth()+1) + "/" + x.getFullYear(); };
+var DEF = {name:"Arisan Keluarga", fee:100000, round:1, closed:false, members:[], hist:[]};
+var S; try{ S = JSON.parse(localStorage.getItem("arisan-v1")) || DEF; }catch(e){ S = DEF; }
+var armed = "", spinTimer = null, lastWin = "";
+function persist(){ try{ localStorage.setItem("arisan-v1", JSON.stringify(S)); }catch(e){} }
+function mem(id){ return S.members.filter(function(m){ return m.id === id; })[0]; }
+function pot(){ return S.fee * S.members.length; }
+function left(){ return S.members.filter(function(m){ return !m.won; }); }
+function unpaid(){ return S.members.filter(function(m){ return !m.paid; }); }
+function waNum(p){ var d = String(p||"").replace(/[^0-9]/g, ""); return d.charAt(0) === "0" ? "62" + d.slice(1) : d; }
+function openWa(text, ph){ window.open("https://wa.me/" + (ph ? waNum(ph) : "") + "?text=" + encodeURIComponent(text), "_blank"); }
+function copyText(t, btn, label){
+  var done = function(){ btn.textContent = "Tersalin"; setTimeout(function(){ btn.textContent = label; }, 1500); };
+  function fb(){ var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand("copy"); done(); }catch(e){} a.remove(); }
+  try{ navigator.clipboard.writeText(t).then(done, fb); }catch(e){ fb(); }
+}
+function rand(n){ try{ var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }catch(e){ return Math.floor(Math.random() * n); } }
+
+function renderHead(){
+  $("nm").textContent = S.name; document.title = S.name;
+  $("rl").textContent = "Putaran " + S.round + (S.members.length ? " dari " + S.members.length : "");
+  $("potv").textContent = rp(pot()); $("potn").textContent = S.members.length + " anggota × " + rp(S.fee);
+}
+function renderRound(){
+  var n = S.members.length, paid = S.members.filter(function(m){ return m.paid; }).length;
+  var wb = "";
+  if(S.closed){
+    var h = S.hist[S.hist.length - 1];
+    wb = '<div class="card win"><small>Pemenang putaran ' + h.r + '</small><br><b>' + esc(h.n) + '</b><br><small>menerima ' + rp(h.amt) + '</small></div>';
+    if(!left().length) wb += '<div class="card"><b>Semua anggota sudah menang.</b><p class="hint">Arisan selesai. Salin rekap di tab Riwayat, lalu mulai siklus baru di tab Anggota.</p></div>';
+  }
+  $("winBox").innerHTML = wb;
+  if(!n){ $("roundList").innerHTML = '<p class="empty">Belum ada anggota. Buka tab Anggota untuk menambah.</p>'; }
+  else {
+    var h2 = '<div class="card"><b>Terkumpul ' + rp(paid * S.fee) + '</b> dari ' + rp(pot()) + '<small style="color:var(--muted)"> (' + paid + ' dari ' + n + ' orang)</small><div class="prog"><i style="width:' + (paid / n * 100) + '%"></i></div></div>';
+    h2 += S.members.map(function(m){
+      return '<div class="m"><div><b>' + esc(m.n) + '</b><small>' + (m.won ? "Sudah menang putaran " + m.won : "Belum menang") + '</small></div>' +
+        (!m.paid && m.ph && !S.closed ? '<button class="mini" data-wa="' + m.id + '" type="button">Ingatkan</button>' : "") +
+        '<button class="tg" data-t="' + m.id + '" aria-pressed="' + m.paid + '"' + (S.closed ? " disabled" : "") + '>' + (m.paid ? "Lunas" : "Belum") + '</button></div>';
+    }).join("");
+    $("roundList").innerHTML = h2;
+  }
+  $("remind").style.display = (n && !S.closed && unpaid().length) ? "block" : "none";
+  var b = $("main");
+  if(S.closed){ b.textContent = left().length ? "Mulai putaran " + (S.round + 1) : "Arisan selesai"; b.disabled = !left().length; }
+  else { b.textContent = "Kocok pemenang"; b.disabled = n < 2 || !left().length; }
+}
+function renderMem(){
+  $("memList").innerHTML = S.members.length ? S.members.map(function(m){
+    return '<div class="m"><div><b>' + esc(m.n) + '</b><small>' + esc(m.ph || "Tanpa nomor WA") + (m.won ? " · menang putaran " + m.won : "") + '</small></div><button class="mini" data-dm="' + m.id + '" type="button">' + (armed === "m" + m.id ? "Yakin? Tekan lagi" : "Hapus") + '</button></div>';
+  }).join("") : '<p class="empty">Belum ada anggota.</p>';
+  $("sn").value = S.name; $("sf").value = S.fee;
+  $("cycle").textContent = armed === "cycle" ? "Yakin? Tekan lagi" : "Mulai siklus baru";
+  $("wipe").textContent = armed === "wipe" ? "Yakin? Tekan lagi" : "Hapus semua data";
+}
+function report(){
+  var L = ["Rekap " + S.name, "Iuran " + rp(S.fee) + " per orang, " + S.members.length + " anggota, hadiah " + rp(pot()) + " per putaran", ""];
+  S.hist.forEach(function(h){ L.push("Putaran " + h.r + ": " + h.n + " (" + h.d + ") " + rp(h.amt)); });
+  if(!S.hist.length) L.push("Belum ada pemenang.");
+  L.push("", "Belum menang: " + (left().map(function(m){ return m.n; }).join(", ") || "-"));
+  if(!S.closed) L.push("Putaran " + S.round + ": lunas " + S.members.filter(function(m){ return m.paid; }).length + " dari " + S.members.length);
+  return L.join("\n");
+}
+function renderHist(){
+  $("histList").innerHTML = S.hist.length ? S.hist.slice().reverse().map(function(h){
+    return '<div class="card rowh"><div class="no">' + h.r + '</div><div><b>' + esc(h.n) + '</b><br><small style="color:var(--muted)">' + h.d + ' · ' + rp(h.amt) + '</small></div></div>';
+  }).join("") : '<p class="empty">Belum ada pemenang. Riwayat muncul setelah pengocokan pertama.</p>';
+}
+function all(){ renderHead(); renderRound(); renderMem(); renderHist(); }
+
+document.querySelector(".tabs").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-v]"); if(!b) return;
+  document.querySelectorAll(".tabs button").forEach(function(x){ x.setAttribute("aria-selected", x === b); });
+  ["round","mem","hist"].forEach(function(v){ $("v_"+v).classList.toggle("on", v === b.dataset.v); });
+  $("bar").classList.toggle("off", b.dataset.v !== "round");
+});
+$("roundList").addEventListener("click", function(e){
+  var t = e.target.closest("[data-t]"), w = e.target.closest("[data-wa]");
+  if(t){ var m = mem(t.dataset.t); m.paid = !m.paid; persist(); renderRound(); }
+  else if(w){ var x = mem(w.dataset.wa); openWa("Halo " + x.n + ", pengingat iuran " + S.name + " putaran " + S.round + " sebesar " + rp(S.fee) + ". Mohon segera disetor ya. Terima kasih!", x.ph); }
+});
+$("remind").onclick = function(){
+  openWa("Pengingat " + S.name + " putaran " + S.round + "\nIuran " + rp(S.fee) + " belum diterima dari:\n" + unpaid().map(function(m){ return "- " + m.n; }).join("\n") + "\n\nMohon segera disetor. Terima kasih!");
+};
+
+// ----- kocok -----
+$("main").onclick = function(){
+  if(S.closed){
+    S.round++; S.closed = false; S.members.forEach(function(m){ m.paid = false; }); persist(); all(); return;
+  }
+  var up = unpaid().length;
+  $("drawInfo").textContent = "Dikocok dari " + left().length + " anggota yang belum menang. Hadiah " + rp(pot()) + ".";
+  $("drawWarn").textContent = up ? "Masih ada " + up + " orang yang belum bayar." : "";
+  $("manual").innerHTML = left().map(function(m){ return '<option value="' + m.id + '">' + esc(m.n) + '</option>'; }).join("");
+  $("drawIdle").style.display = "block"; $("drawRes").style.display = "none";
+  $("drawSheet").classList.add("on");
+};
+$("drawCancel").onclick = function(){ $("drawSheet").classList.remove("on"); };
+function finish(id){
+  var m = mem(id); m.won = S.round; S.closed = true;
+  S.hist.push({r:S.round, d:iso(new Date()), id:id, n:m.n, amt:pot()}); persist();
+  $("resTitle").textContent = "Pemenang putaran " + S.round;
+  $("spinName").textContent = m.n;
+  $("resInfo").textContent = "Menerima " + rp(pot());
+  lastWin = "Pemenang " + S.name + " putaran " + S.round + ": " + m.n + "! Menerima " + rp(pot()) + ". Selamat!";
+  $("resWa").style.display = "block"; $("resClose").style.display = "block";
+  all();
+}
+function showSpin(){ $("drawIdle").style.display = "none"; $("drawRes").style.display = "block"; $("resWa").style.display = "none"; $("resClose").style.display = "none"; $("resTitle").textContent = "Mengocok..."; $("resInfo").textContent = ""; }
+$("spinBtn").onclick = function(){
+  var pool = left(); if(!pool.length) return;
+  var win = pool[rand(pool.length)];
+  showSpin();
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce || pool.length === 1){ finish(win.id); return; }
+  var t0 = Date.now();
+  spinTimer = setInterval(function(){
+    if(Date.now() - t0 > 1800){ clearInterval(spinTimer); finish(win.id); return; }
+    $("spinName").textContent = pool[rand(pool.length)].n;
+  }, 90);
+};
+$("manBtn").onclick = function(){ var v = $("manual").value; if(v){ showSpin(); finish(v); } };
+$("resClose").onclick = function(){ $("drawSheet").classList.remove("on"); };
+$("resWa").onclick = function(){ openWa(lastWin); };
+
+// ----- anggota -----
+$("madd").onclick = function(){
+  var n = $("mn").value.trim();
+  if(!n){ $("merr").textContent = "Isi nama anggota."; return; }
+  S.members.push({id:"m" + Date.now(), n:n, ph:$("mp").value.trim(), paid:false, won:null});
+  $("mn").value = ""; $("mp").value = ""; $("merr").textContent = ""; persist(); all();
+};
+$("memList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-dm]"); if(!b) return;
+  var k = "m" + b.dataset.dm;
+  if(armed !== k){ armed = k; renderMem(); return; }
+  S.members = S.members.filter(function(m){ return m.id !== b.dataset.dm; }); armed = ""; persist(); all();
+});
+$("ssave").onclick = function(){
+  var n = $("sn").value.trim(), f = parseInt($("sf").value.replace(/[^0-9]/g, ""), 10) || 0;
+  if(!n || !f){ $("serr").textContent = "Isi nama arisan dan nominal iuran."; return; }
+  S.name = n; S.fee = f; $("serr").textContent = ""; persist(); all();
+};
+$("cycle").onclick = function(){
+  if(armed !== "cycle"){ armed = "cycle"; renderMem(); return; }
+  armed = ""; S.round = 1; S.closed = false; S.hist = []; S.members.forEach(function(m){ m.paid = false; m.won = null; }); persist(); all();
+};
+$("wipe").onclick = function(){
+  if(armed !== "wipe"){ armed = "wipe"; renderMem(); return; }
+  armed = ""; S = JSON.parse(JSON.stringify(DEF)); persist(); all();
+};
+$("copyRep").onclick = function(){ copyText(report(), $("copyRep"), "Salin rekap arisan"); };
+all();
+</script>
+</body>
+</html>
